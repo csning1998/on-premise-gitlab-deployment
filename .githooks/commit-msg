@@ -33,9 +33,11 @@ if [ -z "${IMAGE}" ]; then
     IMAGE="registry.${host}/${top_level_group}/gitlab-ci-with-code-reviewer/reviewer:${reviewer_tag}"
 fi
 
-podman run --rm -i \
-    --network=none \
-    --cap-drop=ALL \
-    --security-opt no-new-privileges \
-    "$IMAGE" \
-    commitlint --config /etc/commitlint/commitlint.config.cjs < "$MSG_FILE"
+awk '/^# -+ >8 -+$/ { exit } { print }' "$MSG_FILE" \
+    | git stripspace --strip-comments \
+    | podman run --rm -i \
+        --network=none \
+        --cap-drop=ALL \
+        --security-opt no-new-privileges \
+        "$IMAGE" \
+        commitlint --config /etc/commitlint/commitlint.config.cjs

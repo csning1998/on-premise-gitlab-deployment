@@ -5,28 +5,30 @@
 set -eu
 
 IMAGE="docker.io/zricethezav/gitleaks:v8.30.1"
-REPO_ROOT="$(git rev-parse --show-toplevel)"
 STAGE_DIR="$(mktemp -d)"
+CONFIG_FILE="$(mktemp)"
 CID=""
 
 cleanup() {
     if [ -n "$CID" ]; then
         podman rm -f "$CID" >/dev/null 2>&1 || true
     fi
-    rm -rf "$STAGE_DIR"
+    rm -rf "$STAGE_DIR" "$CONFIG_FILE"
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
-if [ -z "$(git diff --cached --name-only --diff-filter=ACMR)" ]; then
+if [ -z "$(git diff --cached --name-only --diff-filter=ACMRT)" ]; then
     exit 0
 fi
 
-git diff --cached -z --name-only --diff-filter=ACMR | git checkout-index --stdin -z --prefix="${STAGE_DIR}/"
+git diff --cached -z --name-only --diff-filter=ACMRT | git checkout-index --stdin -z --prefix="${STAGE_DIR}/"
 
 CONFIG_FLAG=""
-if [ -f "${REPO_ROOT}/.gitleaks.toml" ]; then
-    cp "${REPO_ROOT}/.gitleaks.toml" "${STAGE_DIR}/.gitleaks.toml"
-    CONFIG_FLAG="-c /repo/.gitleaks.toml"
+if git cat-file -e :.gitleaks.toml 2>/dev/null; then
+    git show :.gitleaks.toml > "$CONFIG_FILE"
+    CONFIG_FLAG="-c /tmp/.gitleaks.toml"
 fi
 
 # shellcheck disable=SC2086
@@ -34,8 +36,12 @@ CID="$(podman create \
     --network=none \
     --cap-drop=ALL \
     --security-opt no-new-privileges \
+    -w /repo \
     "$IMAGE" \
-    dir /repo $CONFIG_FLAG --redact --no-banner -v)"
+    dir . $CONFIG_FLAG --redact --no-banner -v)"
 
 podman cp "${STAGE_DIR}/." "${CID}:/repo"
+if [ -n "$CONFIG_FLAG" ]; then
+    podman cp "$CONFIG_FILE" "${CID}:/tmp/.gitleaks.toml"
+fi
 podman start -a "$CID"
