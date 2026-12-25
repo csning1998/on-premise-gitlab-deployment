@@ -132,3 +132,35 @@ Services currently provisioned:
 ## Terraform Static Analysis Exemptions
 
 The `iac-terraform` component supplies a `checkov_skip` list that exempts `CKV_TF_1`. This check requires the module `source` argument to include a commit hash. The `project-baseline` module is instead consumed from the GitLab Terraform Module Registry, where the revision is pinned by a separate `version` argument. Since a published registry version is immutable, the mutable-reference risk addressed by `CKV_TF_1` does not apply to this source form.
+
+## Code Review Lenses and Manual Button Selection
+
+Automated MR reviews run with Gemini-only slots declared in `.gitlab/reviewer.yml` (`defaults.max_tokens: 65536`, `defaults.timeout: 45m`). Slot names follow `<lens>-<model>-<reasoning_level>` to identify both review scope and reasoning tier directly on each manual `review:code` button.
+
+### Review Lenses
+
+| Lens          | Prompt File                                     | `google_search` | Focus and Scope                                                                                                 |
+| :------------ | :---------------------------------------------- | :-------------- | :-------------------------------------------------------------------------------------------------------------- |
+| `triage`      | `.gitlab/code_review_guidelines/triage.md`      | `false`         | Fast single-file pass for obvious typos, nil or error-handling gaps, and dead branches.                         |
+| `correctness` | `.gitlab/code_review_guidelines/correctness.md` | `false`         | Cross-function logic, type contracts, concurrency, algorithmic invariants, and resource lifecycle defects.      |
+| `iac-ops`     | `.gitlab/code_review_guidelines/iac_ops.md`     | `true`          | Terraform, Ansible, CI YAML, drift/idempotency, state safety, and operational regression checks.                |
+| `security`    | `.gitlab/code_review_guidelines/security.md`    | `true`          | Secret exposure, IAM/privilege escalation, injection, trust boundaries, and unsafe input handling.              |
+| `generic`     | `.gitlab/code_review_guidelines/generic_rules.md` | `true`        | Original broad multi-domain checklist covering core, language-specific, and infrastructure rules.               |
+
+### Model and Reasoning Tier Selection
+
+| Button / Slot Name                | Model             | `reasoning_level` | Status  | When to Trigger                                                                              |
+| :-------------------------------- | :---------------- | :---------------- | :------ | :------------------------------------------------------------------------------------------- |
+| `triage-gemini-helium-medium`     | `gemini-helium`   | `medium`          | Active  | Routine first-pass check on small diffs (fast, lower token cost).                            |
+| `triage-gemini-helium-high`       | `gemini-helium`   | `high`            | Active  | Larger diffs needing a thorough single-file sweep without deep cross-file tracing.           |
+| `correctness-gemini-4-neon-high`  | `gemini-4-neon`   | `high`            | Active  | Standard code or test logic changes.                                                         |
+| `correctness-gemini-4-neon-xhigh` | `gemini-4-neon`   | `xhigh`           | Active  | Complex refactors, concurrency, state machines, or subtle boundary/math defects.             |
+| `iac-ops-gemini-4-neon-high`      | `gemini-4-neon`   | `high`            | Active  | Standard Terraform, Ansible, or CI configuration changes.                                    |
+| `iac-ops-gemini-4-neon-xhigh`     | `gemini-4-neon`   | `xhigh`           | Active  | Multi-layer state/module refactors, bootstrap flows, or high-impact infrastructure changes.  |
+| `security-gemini-4-neon-high`     | `gemini-4-neon`   | `high`            | Active  | Standard auth, permission, input-handling, or config-isolation changes.                      |
+| `security-gemini-4-neon-xhigh`    | `gemini-4-neon`   | `xhigh`           | Active  | High-risk changes touching credentials, WIF, IAM, SELinux, network, or secret distribution.  |
+| `generic-gemini-4-neon-high`      | `gemini-4-neon`   | `high`            | Active  | Broad single-button full-diff review across all domains at balanced speed and cost.          |
+| `generic-gemini-4-carbon-high`    | `gemini-4-carbon` | `high`            | Active  | Broad single-button full-diff review at peak Gemini 4 reasoning depth (no `xhigh` on Carbon). |
+| `security-gemini-4-carbon-high`   | `gemini-4-carbon` | `high`            | Standby | Configured in `.gitlab/reviewer.yml`; add to `review_models` for deep vulnerability escalation. |
+
+`gemini-helium` enforces a floor at `medium` (omitting `minimal` and `low`). `gemini-4-carbon` supports `low`, `medium`, and `high` only, capping its highest tier at `high`.
