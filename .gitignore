@@ -25,6 +25,7 @@ terraform/backend-state.json
 
 ### GitLab Runner configuration
 fmt-commit-pusher
+/pr-exec
 
 ### Ignore Terraform state files
 .terraform/
