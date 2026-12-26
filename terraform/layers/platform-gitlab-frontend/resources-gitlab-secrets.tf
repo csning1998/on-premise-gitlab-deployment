@@ -2,7 +2,7 @@
 # Vault Storage: Centralized Credentials Logic
 # a. Redis Credentials
 resource "vault_kv_secret_v2" "gitlab_redis_keys" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = "${data.terraform_remote_state.vault_pki.outputs.vault_kv_namespace}/gitlab/app/redis"
 

@@ -98,7 +98,7 @@ resource "gitlab_user_runner" "kubernetes_runner" {
 
 # 6. Securely Store Runner Authentication Token in Vault
 resource "vault_kv_secret_v2" "gitlab_runner_token" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = "${data.terraform_remote_state.vault_pki.outputs.vault_kv_namespace}/gitlab/runner/kubernetes"
 

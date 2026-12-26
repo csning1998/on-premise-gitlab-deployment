@@ -26,13 +26,13 @@ data "terraform_remote_state" "keycloak_oidc" {
 
 # Fetch GitLab Admin/Root credentials for provider configuration
 ephemeral "vault_kv_secret_v2" "gitlab_internal" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = local.credential_paths["gitlab"]["frontend"]
 }
 
 ephemeral "vault_kv_secret_v2" "gitlab_pat" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = "${data.terraform_remote_state.vault_pki.outputs.vault_kv_namespace}/gitlab/app/pat"
 }

@@ -1,7 +1,7 @@
 
 # PKI Client Certificate for Postgres Provisioning
 resource "vault_pki_secret_backend_cert" "harbor_db_client" {
-  provider    = vault.production
+  provider    = vault.downstream
   backend     = local.state.vault_pki.pki_configuration.path
   name        = local.state.vault_pki.pki_configuration.pki_roles["harbor-frontend"].name
   common_name = local.state.vault_pki.pki_configuration.pki_roles["harbor-frontend"].allowed_domains[0]
@@ -9,10 +9,10 @@ resource "vault_pki_secret_backend_cert" "harbor_db_client" {
 }
 
 module "minio_harbor_config" {
-  source = "../../modules/configuration/minio-bucket-setup"
+  source = "../../../../platform-foundation/terraform/modules/configuration/minio-bucket-setup"
 
   providers = {
-    vault = vault.production
+    vault = vault.downstream
   }
 
   minio_tenants            = var.harbor_minio_tenants
@@ -21,7 +21,7 @@ module "minio_harbor_config" {
 }
 
 module "minio_harbor_prometheus_account" {
-  source = "../../modules/configuration/minio-prometheus-account"
+  source = "../../../../platform-foundation/terraform/modules/configuration/minio-prometheus-account"
 
   providers = {
     vault.production = vault.production
@@ -39,7 +39,7 @@ resource "random_password" "harbor_db_password" {
 
 # Harbor DB Initialization
 module "harbor_db_init" {
-  source = "../../modules/configuration/patroni-init"
+  source = "../../../../platform-foundation/terraform/modules/configuration/patroni-init"
 
   databases = {
     (var.db_init_config.db_name) = {
@@ -62,7 +62,7 @@ module "harbor_db_init" {
 
 # Persist Harbor database connection bundle to Vault
 resource "vault_kv_secret_v2" "harbor_app_database" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = "${data.terraform_remote_state.vault_pki.outputs.vault_kv_namespace}/harbor/app/database"
   data_json = jsonencode({

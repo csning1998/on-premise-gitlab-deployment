@@ -25,7 +25,7 @@ resource "kubernetes_namespace" "vault_auth" {
 module "platform_trust_engine" {
   source     = "../../modules/kubernetes-addons/platform-trust-engine"
   depends_on = [module.tigera_calico, kubernetes_namespace.vault_auth] # Ensure CNI and namespace are ready before installing Cert-Manager
-  providers  = { vault = vault.production }
+  providers  = { vault = vault.downstream }
 
   # 1. K8s Cluster Connection (for Vault to call back)
   api_server_connection = {
@@ -133,7 +133,7 @@ module "storage_local_path" {
 
 # CoreDNS Configuration
 module "coredns_config" {
-  source     = "../../modules/kubernetes-addons/coredns-config"
+  source     = "../../../../platform-foundation/terraform/modules/kubernetes-addons/coredns-config"
   depends_on = [module.tigera_calico]
 
   hosts = local.dns_hosts

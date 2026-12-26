@@ -35,59 +35,49 @@ locals {
 # Ansible Configuration
 locals {
   ansible_template_config = {
-    service_identifier = "${module.context.svc_identity.cluster_name}-kubeadm-cluster"
+    platform_kubeadm_cluster_name = module.context.svc_identity.cluster_name
 
-    kubeadm_master_nodes = var.service_config["master"].nodes
-    kubeadm_worker_nodes = var.service_config["worker"].nodes
-
-    kubeadm_master_ips = [
+    platform_kubeadm_master_ips = [
       for node_suffix, node_data in var.service_config["master"].nodes :
       cidrhost(module.context.primary_net_config.network.hostonly.cidr, node_data.ip_suffix)
     ]
-    kubeadm_ha_vip            = module.context.primary_net_config.lb_config.vip
-    kubeadm_pod_subnet        = var.kubernetes_cluster_configuration.pod_subnet
-    kubeadm_nat_subnet_prefix = join(".", slice(split(".", module.context.primary_net_config.network.nat.gateway), 0, 3))
-    global_mss                = module.context.global_mss
+    platform_kubeadm_vip          = module.context.primary_net_config.lb_config.vip
+    platform_kubeadm_pod_cidr     = var.kubernetes_cluster_configuration.pod_subnet
+    platform_kubeadm_service_cidr = module.context.svc_network.service_cidr
+    utils_asymmetric_routing_mss  = module.context.global_mss
 
-    kubeadm_registry_host        = data.terraform_remote_state.vault_pki.outputs.global_pki_map[local.registry_pki_key].dns_san[0]
-    kubeadm_registry_vip         = data.terraform_remote_state.load_balancer.outputs.infrastructure_vips["harbor-origin-frontend"]
-    kubeadm_image_repository     = "${data.terraform_remote_state.load_balancer.outputs.infrastructure_vips["harbor-origin-frontend"]}/${data.terraform_remote_state.harbor_proxy.outputs.proxy_caches["k8s_io"].project_name}"
-    kubeadm_dns_image_repository = "${data.terraform_remote_state.load_balancer.outputs.infrastructure_vips["harbor-origin-frontend"]}/${data.terraform_remote_state.harbor_proxy.outputs.proxy_caches["k8s_io"].project_name}/coredns"
+    platform_kubeadm_registry_host             = data.terraform_remote_state.vault_pki.outputs.global_pki_map[local.registry_pki_key].dns_san[0]
+    platform_kubeadm_registry_vip              = data.terraform_remote_state.load_balancer.outputs.infrastructure_vips["harbor-upstream-frontend"]
+    platform_kubeadm_image_repository          = "${data.terraform_remote_state.load_balancer.outputs.infrastructure_vips["harbor-upstream-frontend"]}/${data.terraform_remote_state.harbor_proxy.outputs.proxy_caches["k8s_io"].project_name}"
+    platform_kubeadm_dns_image_repository      = "${data.terraform_remote_state.load_balancer.outputs.infrastructure_vips["harbor-upstream-frontend"]}/${data.terraform_remote_state.harbor_proxy.outputs.proxy_caches["k8s_io"].project_name}/coredns"
+    platform_kubeadm_http_nodeport             = module.context.primary_net_config.lb_config.ports["ingress-http"].backend_port
+    platform_kubeadm_https_nodeport            = module.context.primary_net_config.lb_config.ports["ingress-https"].backend_port
+    platform_kubeadm_docker_registry_proxy     = data.terraform_remote_state.harbor_proxy.outputs.proxy_caches["docker_hub"].project_name
+    platform_kubeadm_kubernetes_registry_proxy = data.terraform_remote_state.harbor_proxy.outputs.proxy_caches["k8s_io"].project_name
+    platform_kubeadm_quay_registry_proxy       = data.terraform_remote_state.harbor_proxy.outputs.proxy_caches["quay_io"].project_name
 
-    kubeadm_http_nodeport  = module.context.primary_net_config.lb_config.ports["ingress-http"].backend_port
-    kubeadm_https_nodeport = module.context.primary_net_config.lb_config.ports["ingress-https"].backend_port
-
-    harbor_docker_proxy = data.terraform_remote_state.harbor_proxy.outputs.proxy_caches["docker_hub"].project_name
-    harbor_quay_proxy   = data.terraform_remote_state.harbor_proxy.outputs.proxy_caches["quay_io"].project_name
-    harbor_k8s_proxy    = data.terraform_remote_state.harbor_proxy.outputs.proxy_caches["k8s_io"].project_name
-
-    kubeadm_static_routes = [
+    platform_kubeadm_static_routes = [
       for name, vip in data.terraform_remote_state.load_balancer.outputs.infrastructure_vips : {
         to     = "${vip}/32"
         via    = module.context.primary_net_config.lb_config.vip
         metric = 100
       }
       if contains([
-        "vault-frontend", "keycloak-frontend",
-        "harbor-origin-frontend", "harbor-frontend",
+        "vault-downstream-frontend", "keycloak-frontend",
+        "harbor-upstream-frontend", "harbor-frontend",
         "gitlab-postgres", "gitlab-redis", "gitlab-minio", "gitlab-gitaly", "gitlab-praefect",
         "observability-frontend"
       ], name)
     ]
-
-    vip        = module.context.primary_net_config.lb_config.vip
-    pod_subnet = var.kubernetes_cluster_configuration.pod_subnet
   }
 
   ansible_extra_config = {
-    vault_ca_cert_b64       = local.sec_vault_agent_identity.ca_cert_b64
-    vault_agent_role_id     = local.sec_vault_agent_identity.role_id
-    vault_agent_secret_id   = local.sec_vault_agent_identity.secret_id
-    vault_endpoint          = module.context.sys_vault_endpoint
-    vault_role_name         = local.sec_vault_agent_identity.role_name
-    vault_auth_path         = local.sec_vault_agent_identity.auth_path
-    vault_agent_common_name = local.sec_vault_agent_identity.common_name
-    vault_agent_cert_ttl    = data.terraform_remote_state.vault_pki.outputs.pki_configuration.lease_durations.agent
-    service_name            = module.context.primary_context.s_name
+    vault_downstream_ca_cert_b64 = local.sec_vault_agent_identity.ca_cert_b64
+    vault_downstream_url         = module.context.sys_vault_endpoint
+    vault_downstream_role_name   = local.sec_vault_agent_identity.role_name
+    vault_downstream_auth_mount  = local.sec_vault_agent_identity.auth_path
+    vault_agent_common_name      = local.sec_vault_agent_identity.common_name
+    vault_agent_cert_ttl         = data.terraform_remote_state.vault_pki.outputs.pki_configuration.lease_durations.agent
+    service_name                 = module.context.primary_context.s_name
   }
 }

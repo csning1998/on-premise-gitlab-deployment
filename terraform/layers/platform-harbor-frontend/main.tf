@@ -33,7 +33,7 @@ module "alloy_client_cert" {
 }
 
 module "alloy" {
-  source     = "../../modules/kubernetes-addons/helm-chart-alloy"
+  source     = "../../../../platform-observability/terraform/modules/kubernetes-addons/helm-chart-alloy"
   depends_on = [module.alloy_client_cert, kubernetes_namespace.observability, module.minio_metrics_token]
 
   helm_config = {
@@ -93,7 +93,7 @@ module "alloy" {
 }
 
 module "kube_state_metrics" {
-  source     = "../../modules/kubernetes-addons/helm-chart-kube-state-metrics"
+  source     = "../../../../platform-observability/terraform/modules/kubernetes-addons/helm-chart-kube-state-metrics"
   depends_on = [kubernetes_namespace.observability]
 
   helm_config = {
@@ -107,22 +107,16 @@ module "kube_state_metrics" {
 }
 
 module "harbor_core" {
-  source     = "../../modules/kubernetes-addons/helm-chart-harbor"
+  source     = "../../../../platform-foundation/terraform/modules/kubernetes-addons/helm-chart-harbor"
   depends_on = [kubernetes_namespace.harbor]
 
   ca_bundle = local.ca_bundle_config
 
   helm_config = {
-    version        = var.harbor_helm_config.version
-    namespace      = var.harbor_helm_config.namespace
-    timeout        = 600
-    image_registry = local.harbor_registry
-    chart_project  = local.helm_chart_project
-  }
-
-  certificate_config = {
-    duration     = local.state.vault_pki.pki_configuration.lease_durations.default
-    renew_before = local.state.vault_pki.pki_configuration.lease_durations.agent
+    chart_repository = "oci://${local.harbor_registry}/${local.helm_chart_project}"
+    version          = var.harbor_helm_config.version
+    namespace        = var.harbor_helm_config.namespace
+    timeout          = 600
   }
 
   harbor_config = {
@@ -135,18 +129,24 @@ module "harbor_core" {
 
   helm_values_override = local.harbor_helm_overrides
 
-  ingress_config = {
-    class_name      = var.harbor_helm_config.ingress_class
+  expose_config = {
+    type            = "ingress"
+    tls_enabled     = true
     tls_secret_name = var.harbor_helm_config.tls_secret_name
-    issuer_name     = local.issuer_name
-    issuer_kind     = local.issuer_kind
+    ingress = {
+      class_name        = var.harbor_helm_config.ingress_class
+      issuer_name       = local.issuer_name
+      issuer_kind       = local.issuer_kind
+      cert_duration     = local.state.vault_pki.pki_configuration.lease_durations.default
+      cert_renew_before = local.state.vault_pki.pki_configuration.lease_durations.agent
+    }
   }
 
   external_services = {
     postgres = {
       host     = local.postgres_fqdn
       password = local.harbor_db.password
-      port     = local.pg_port
+      port     = tostring(local.pg_port)
     }
     redis = {
       host     = local.redis_fqdn

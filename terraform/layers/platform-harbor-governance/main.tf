@@ -3,7 +3,7 @@ module "harbor_system_config" {
   source = "../../modules/configuration/harbor-system-config"
 
   providers = {
-    vault = vault.production
+    vault = vault.downstream
   }
 }
 

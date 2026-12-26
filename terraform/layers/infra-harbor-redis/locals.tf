@@ -31,36 +31,36 @@ locals {
 # Ansible Configuration
 locals {
   ansible_template_vars = {
-    service_identifier   = module.context.svc_identity.cluster_name
-    redis_service_domain = module.context.svc_fqdn
+    platform_redis_cluster_name  = module.context.svc_identity.cluster_name
+    platform_redis_client_cidrs  = [module.context.primary_net_config.network.hostonly.cidr]
+    platform_redis_tls_port      = module.context.primary_net_config.lb_config.ports["main"].frontend_port
+    vault_vip                    = module.context.vault_sys_vip
+    utils_asymmetric_routing_mss = module.context.global_mss
 
-    redis_ha_virtual_ip   = module.context.primary_net_config.lb_config.vip
-    redis_tls_node_subnet = module.context.primary_net_config.network.hostonly.cidr
-    redis_tls_port        = module.context.primary_net_config.lb_config.ports["main"].frontend_port
-    vault_vip             = module.context.vault_sys_vip
-    global_mss            = module.context.global_mss
-
-    redis_cluster_ips = join(",", [
+    platform_redis_cluster_ips = [
       for node_suffix, node_data in var.service_config["redis"].nodes :
       cidrhost(module.context.primary_net_config.network.hostonly.cidr, node_data.ip_suffix)
-    ])
-    redis_initial_master_ip = cidrhost(module.context.primary_net_config.network.hostonly.cidr, var.service_config["redis"].nodes["00"].ip_suffix)
-    sentinel_quorum         = floor(length(var.service_config["redis"].nodes) / 2) + 1
+    ]
+    platform_redis_initial_master_ip = cidrhost(module.context.primary_net_config.network.hostonly.cidr, var.service_config["redis"].nodes["00"].ip_suffix)
+    platform_redis_sentinel_quorum   = floor(length(var.service_config["redis"].nodes) / 2) + 1
 
-    redis_static_route_to     = "${module.context.vault_sys_vip}/32"
-    redis_static_route_via    = module.context.primary_net_config.lb_config.vip
-    redis_static_route_metric = 100
+    platform_redis_static_routes = [
+      {
+        to     = "${module.context.vault_sys_vip}/32"
+        via    = module.context.primary_net_config.lb_config.vip
+        metric = 100
+      }
+    ]
 
-    access_scope = module.context.primary_net_config.network.hostonly.cidr
-    redis_vip    = module.context.primary_net_config.lb_config.vip
-    cluster_name = module.context.svc_identity.cluster_name
+    access_scope       = module.context.primary_net_config.network.hostonly.cidr
+    platform_redis_vip = module.context.primary_net_config.lb_config.vip
   }
 
   ansible_extra_vars = {
-    redis_masterauth        = local.sec_app_creds.masterauth
-    redis_requirepass       = local.sec_app_creds.requirepass
-    redis_vrrp_secret       = local.sec_app_creds.vrrp_secret
-    vault_agent_common_name = local.sec_vault_agent_identity.common_name
-    vault_agent_cert_ttl    = data.terraform_remote_state.vault_pki.outputs.pki_configuration.lease_durations.agent
+    platform_redis_masterauth  = local.sec_app_creds.masterauth
+    platform_redis_requirepass = local.sec_app_creds.requirepass
+    redis_vrrp_secret          = local.sec_app_creds.vrrp_secret
+    vault_agent_common_name    = local.sec_vault_agent_identity.common_name
+    vault_agent_cert_ttl       = data.terraform_remote_state.vault_pki.outputs.pki_configuration.lease_durations.agent
   }
 }

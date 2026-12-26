@@ -16,7 +16,7 @@ data "terraform_remote_state" "credentials" {
 }
 
 data "vault_kv_secret_v2" "gitaly_secrets" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = local.credential_paths["gitlab"]["gitaly"]
 }
@@ -35,7 +35,7 @@ data "terraform_remote_state" "harbor_bootstrapper" {
 
 # Harbor Origin Admin Credentials (for Helm OCI Registry)
 data "vault_kv_secret_v2" "harbor_bootstrapper" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = local.credential_paths["harbor-origin"]["frontend"]
 }
@@ -49,7 +49,7 @@ data "terraform_remote_state" "provision_databases" {
 
 # 2. Fetch Kubeconfig from Production Vault
 ephemeral "vault_kv_secret_v2" "kubeconfig" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = "${data.terraform_remote_state.vault_pki.outputs.vault_kv_namespace}/infrastructure/kubeconfig/gitlab"
 }
@@ -63,7 +63,7 @@ data "kubernetes_config_map" "kube_root_ca" {
 }
 
 data "vault_kv_secret_v2" "gitlab_s3" {
-  provider = vault.production
+  provider = vault.downstream
   for_each = local.minio_function_map
   mount    = "secret"
   name     = "${data.terraform_remote_state.vault_pki.outputs.vault_kv_namespace}/gitlab/app/s3_credentials/${each.value}"
@@ -71,20 +71,20 @@ data "vault_kv_secret_v2" "gitlab_s3" {
 
 # Harbor Origin Robot Account (RBAC)
 ephemeral "vault_kv_secret_v2" "harbor_bootstrapper_robot" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = "${data.terraform_remote_state.vault_pki.outputs.vault_kv_namespace}/harbor-origin/robot"
 }
 
 # Database Credentials (Redis)
 data "vault_kv_secret_v2" "db_vars" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = local.credential_paths["gitlab"]["redis"]
 }
 
 data "vault_kv_secret_v2" "gitlab_app_database" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = "${data.terraform_remote_state.vault_pki.outputs.vault_kv_namespace}/gitlab/app/database"
 }
@@ -96,14 +96,14 @@ data "terraform_remote_state" "keycloak_oidc" {
 }
 
 data "vault_kv_secret_v2" "keycloak_gitlab_client" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = "${data.terraform_remote_state.vault_pki.outputs.vault_kv_namespace}/keycloak/oidc/clients/gitlab_frontend"
 }
 
 # GitLab Internal Secrets (Persistent via infra-*)
 data "vault_kv_secret_v2" "gitlab_internal_secrets" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = local.credential_paths["gitlab"]["frontend"]
 }

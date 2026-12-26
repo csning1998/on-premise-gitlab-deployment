@@ -32,39 +32,39 @@ data "terraform_remote_state" "provision_databases" {
 
 # Harbor Origin Robot Account (RBAC)
 ephemeral "vault_kv_secret_v2" "harbor_bootstrapper_robot" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = "${data.terraform_remote_state.vault_pki.outputs.vault_kv_namespace}/harbor-origin/robot"
 }
 
 # Fetch Kubeconfig from Production Vault
 ephemeral "vault_kv_secret_v2" "kubeconfig" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = "${data.terraform_remote_state.vault_pki.outputs.vault_kv_namespace}/infrastructure/kubeconfig/harbor"
 }
 
 # Fetch Harbor Secrets from Production Vault
 data "vault_kv_secret_v2" "db_vars" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = local.credential_paths["harbor"]["redis"]
 }
 
 data "vault_kv_secret_v2" "harbor_vars" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = local.credential_paths["harbor"]["frontend"]
 }
 
 data "vault_kv_secret_v2" "harbor_app_database" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = "${data.terraform_remote_state.vault_pki.outputs.vault_kv_namespace}/harbor/app/database"
 }
 
 data "vault_kv_secret_v2" "s3_vars" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = "${data.terraform_remote_state.vault_pki.outputs.vault_kv_namespace}/harbor/app/s3_credentials/harbor-registry"
 }

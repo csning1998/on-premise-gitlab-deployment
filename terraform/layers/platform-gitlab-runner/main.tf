@@ -37,7 +37,7 @@ module "alloy_client_cert" {
 }
 
 module "alloy" {
-  source     = "../../modules/kubernetes-addons/helm-chart-alloy"
+  source     = "../../../../platform-observability/terraform/modules/kubernetes-addons/helm-chart-alloy"
   depends_on = [module.alloy_client_cert, kubernetes_namespace.observability]
 
   helm_config = {
@@ -65,7 +65,7 @@ module "alloy" {
 }
 
 module "kube_state_metrics" {
-  source     = "../../modules/kubernetes-addons/helm-chart-kube-state-metrics"
+  source     = "../../../../platform-observability/terraform/modules/kubernetes-addons/helm-chart-kube-state-metrics"
   depends_on = [kubernetes_namespace.observability]
 
   helm_config = {

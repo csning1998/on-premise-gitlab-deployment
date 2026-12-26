@@ -30,13 +30,13 @@ data "terraform_remote_state" "harbor_bootstrapper" {
 }
 
 ephemeral "vault_kv_secret_v2" "harbor_vars" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = local.credential_paths["harbor"]["frontend"]
 }
 
 data "vault_kv_secret_v2" "keycloak_harbor_client" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = "${data.terraform_remote_state.vault_pki.outputs.vault_kv_namespace}/keycloak/oidc/clients/harbor_frontend"
 }

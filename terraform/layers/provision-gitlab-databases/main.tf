@@ -3,7 +3,7 @@
 # This resource remains in this layer because the postgresql provider
 # requires it to establish a secure TLS connection during provisioning.
 resource "vault_pki_secret_backend_cert" "gitlab_db_client" {
-  provider    = vault.production
+  provider    = vault.downstream
   backend     = local.state.vault_pki.pki_configuration.path
   name        = local.state.vault_pki.pki_configuration.pki_roles["gitlab-frontend"].name
   common_name = local.state.vault_pki.pki_configuration.pki_roles["gitlab-frontend"].allowed_domains[0]
@@ -18,7 +18,7 @@ resource "random_password" "gitlab_db_password" {
 
 # GitLab DB Initialization via Module
 module "gitlab_db_init" {
-  source = "../../modules/configuration/patroni-init"
+  source = "../../../../platform-foundation/terraform/modules/configuration/patroni-init"
 
   extension_drop_cascade = var.extension_drop_cascade
 
@@ -46,10 +46,10 @@ module "gitlab_db_init" {
 
 
 module "minio_gitlab_config" {
-  source = "../../modules/configuration/minio-bucket-setup"
+  source = "../../../../platform-foundation/terraform/modules/configuration/minio-bucket-setup"
 
   providers = {
-    vault = vault.production
+    vault = vault.downstream
   }
 
   minio_tenants            = var.gitlab_minio_tenants
@@ -58,7 +58,7 @@ module "minio_gitlab_config" {
 }
 
 module "minio_gitlab_prometheus_account" {
-  source = "../../modules/configuration/minio-prometheus-account"
+  source = "../../../../platform-foundation/terraform/modules/configuration/minio-prometheus-account"
 
   providers = {
     vault.production = vault.production
@@ -70,7 +70,7 @@ module "minio_gitlab_prometheus_account" {
 
 # Persist generated database credentials to Vault (SSoT)
 resource "vault_kv_secret_v2" "gitlab_app_database" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = "${data.terraform_remote_state.vault_pki.outputs.vault_kv_namespace}/gitlab/app/database"
 

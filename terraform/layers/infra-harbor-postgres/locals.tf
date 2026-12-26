@@ -31,27 +31,32 @@ locals {
 # Ansible Configuration
 locals {
   ansible_template_vars = {
-    service_identifier    = module.context.svc_identity.cluster_name
-    postgres_cluster_name = module.context.svc_identity.cluster_name
+    service_identifier             = module.context.svc_identity.cluster_name
+    platform_postgres_cluster_name = module.context.svc_identity.cluster_name
+    platform_etcd_cluster_name     = module.context.svc_identity.cluster_name
 
-    postgres_ha_virtual_ip    = module.context.primary_net_config.lb_config.vip
-    postgres_mtls_node_subnet = module.context.primary_net_config.network.hostonly.cidr
-    vault_vip                 = module.context.vault_sys_vip
-    global_mss                = module.context.global_mss
+    platform_postgres_client_cidrs = [module.context.primary_net_config.network.hostonly.cidr]
+    platform_etcd_client_cidrs     = [module.context.primary_net_config.network.hostonly.cidr]
+    vault_vip                      = module.context.vault_sys_vip
+    utils_asymmetric_routing_mss   = module.context.global_mss
 
-    postgres_static_route_to     = "${module.context.vault_sys_vip}/32"
-    postgres_static_route_via    = module.context.primary_net_config.lb_config.vip
-    postgres_static_route_metric = 100
+    platform_postgres_static_routes = [
+      {
+        to     = "${module.context.vault_sys_vip}/32"
+        via    = module.context.primary_net_config.lb_config.vip
+        metric = 100
+      }
+    ]
 
-    access_scope = module.context.primary_net_config.network.hostonly.cidr
-    postgres_vip = module.context.primary_net_config.lb_config.vip
+    access_scope          = module.context.primary_net_config.network.hostonly.cidr
+    platform_postgres_vip = module.context.primary_net_config.lb_config.vip
   }
 
   ansible_extra_vars = {
-    pg_replication_password = local.sec_app_creds.replication_password
-    pg_superuser_password   = local.sec_app_creds.superuser_password
-    pg_vrrp_secret          = local.sec_app_creds.vrrp_secret
-    vault_agent_common_name = local.sec_vault_agent_identity.common_name
-    vault_agent_cert_ttl    = data.terraform_remote_state.vault_pki.outputs.pki_configuration.lease_durations.agent
+    platform_postgres_replication_password = local.sec_app_creds.replication_password
+    platform_postgres_superuser_password   = local.sec_app_creds.superuser_password
+    pg_vrrp_secret                         = local.sec_app_creds.vrrp_secret
+    vault_agent_common_name                = local.sec_vault_agent_identity.common_name
+    vault_agent_cert_ttl                   = data.terraform_remote_state.vault_pki.outputs.pki_configuration.lease_durations.agent
   }
 }

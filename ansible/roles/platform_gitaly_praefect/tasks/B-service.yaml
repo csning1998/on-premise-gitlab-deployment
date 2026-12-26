@@ -19,7 +19,7 @@
 
 - name: "Role 81: Configure Network Routing"
   ansible.builtin.include_role:
-    name: csning1998_lab.platform_foundation.utils_asymmetric_routing
+    name: csning1998.platform_foundation.utils_asymmetric_routing
   vars:
     routing_static_routes: "{{ _platform_gitaly_praefect_routes }}"
   when: _platform_gitaly_praefect_routes | length > 0
@@ -78,7 +78,7 @@
 
 - name: "Role 82: Prepare Environment for Vault Agent"
   ansible.builtin.include_role:
-    name: csning1998_lab.platform_foundation.utils_vault_agent
+    name: csning1998.platform_foundation.utils_vault_agent
   vars:
     utils_vault_agent_owner: "git"
     utils_vault_agent_group: "git"

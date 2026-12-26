@@ -1,6 +1,6 @@
 
 module "minio_metrics_token" {
-  source     = "../../modules/configuration/minio-metrics-token-secret"
+  source     = "../../../../platform-foundation/terraform/modules/configuration/minio-metrics-token-secret"
   depends_on = [kubernetes_namespace.observability]
 
   namespace_name        = kubernetes_namespace.observability.metadata[0].name

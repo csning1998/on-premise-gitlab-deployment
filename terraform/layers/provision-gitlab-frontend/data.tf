@@ -52,7 +52,7 @@ data "terraform_remote_state" "harbor_bootstrapper" {
 
 # Harbor Origin Admin Credentials (for Helm OCI Registry)
 ephemeral "vault_kv_secret_v2" "harbor_bootstrapper" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = local.credential_paths["harbor-origin"]["frontend"]
 }
@@ -65,7 +65,7 @@ data "terraform_remote_state" "provision_databases" {
 
 # 2. Fetch Kubeconfig from Production Vault
 ephemeral "vault_kv_secret_v2" "kubeconfig" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = "${data.terraform_remote_state.vault_pki.outputs.vault_kv_namespace}/infrastructure/kubeconfig/gitlab"
 }
@@ -80,20 +80,20 @@ data "kubernetes_config_map" "kube_root_ca" {
 
 # Harbor Origin Robot Account (RBAC)
 ephemeral "vault_kv_secret_v2" "harbor_bootstrapper_robot" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = "${data.terraform_remote_state.vault_pki.outputs.vault_kv_namespace}/harbor-origin/robot"
 }
 
 # Database Credentials (Redis)
 data "vault_kv_secret_v2" "db_vars" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = local.credential_paths["gitlab"]["redis"]
 }
 
 data "vault_kv_secret_v2" "gitlab_app_database" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = "${data.terraform_remote_state.vault_pki.outputs.vault_kv_namespace}/gitlab/app/database"
 }

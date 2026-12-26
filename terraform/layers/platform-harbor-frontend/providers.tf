@@ -25,7 +25,7 @@ terraform {
 }
 
 provider "vault" {
-  alias        = "production"
+  alias        = "downstream"
   address      = local.vault_endpoint
   ca_cert_file = local.state.vault_pki.bootstrap_ca_b64.path
 

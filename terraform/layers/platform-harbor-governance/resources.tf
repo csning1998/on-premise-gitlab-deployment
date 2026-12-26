@@ -144,7 +144,7 @@ resource "harbor_robot_account" "team_ci" {
 }
 
 resource "vault_kv_secret_v2" "team_robot_creds" {
-  provider = vault.production
+  provider = vault.downstream
   for_each = local.team_groups
   mount    = "secret"
   name     = "${data.terraform_remote_state.vault_pki.outputs.vault_kv_namespace}/harbor/robots/${each.key}"

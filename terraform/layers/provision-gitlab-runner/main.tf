@@ -14,7 +14,7 @@ resource "kubernetes_namespace" "vault_auth" {
 module "platform_trust_engine" {
   source = "../../modules/kubernetes-addons/platform-trust-engine"
   providers = {
-    vault = vault.production
+    vault = vault.downstream
   }
   depends_on = [module.felix_config, kubernetes_namespace.vault_auth]
 
@@ -68,7 +68,7 @@ module "metric_server" {
 }
 
 module "coredns_config" {
-  source     = "../../modules/kubernetes-addons/coredns-config"
+  source     = "../../../../platform-foundation/terraform/modules/kubernetes-addons/coredns-config"
   depends_on = [module.platform_trust_engine]
 
   hosts = local.dns_hosts

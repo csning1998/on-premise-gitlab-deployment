@@ -31,36 +31,36 @@ locals {
 # Ansible Configuration
 locals {
   ansible_template_config = {
-    service_identifier   = module.context.svc_identity.cluster_name
-    minio_cluster_name   = "${module.context.svc_identity.cluster_name}-minio-cluster"
-    minio_service_domain = module.context.svc_fqdn
+    service_identifier           = module.context.svc_identity.cluster_name
+    platform_minio_cluster_name  = "${module.context.svc_identity.cluster_name}-minio-cluster"
+    platform_minio_client_cidrs  = [module.context.primary_net_config.network.hostonly.cidr]
+    platform_minio_api_port      = module.context.primary_net_config.lb_config.ports["api"].frontend_port
+    platform_minio_console_port  = module.context.primary_net_config.lb_config.ports["console"].frontend_port
+    vault_vip                    = module.context.vault_sys_vip
+    utils_asymmetric_routing_mss = module.context.global_mss
 
-    minio_ha_vip                = module.context.primary_net_config.lb_config.vip
-    minio_tls_node_subnet       = module.context.primary_net_config.network.hostonly.cidr
-    minio_nat_subnet_prefix     = join(".", slice(split(".", module.context.primary_net_config.network.nat.gateway), 0, 3))
-    minio_frontend_port_api     = module.context.primary_net_config.lb_config.ports["api"].frontend_port
-    minio_frontend_port_console = module.context.primary_net_config.lb_config.ports["console"].frontend_port
-    vault_vip                   = module.context.vault_sys_vip
-    global_mss                  = module.context.global_mss
-
-    minio_cluster_ips = [
+    platform_minio_cluster_ips = [
       for node_suffix, node_data in var.service_config["minio"].nodes :
       cidrhost(module.context.primary_net_config.network.hostonly.cidr, node_data.ip_suffix)
     ]
 
-    minio_static_route_to     = "${module.context.vault_sys_vip}/32"
-    minio_static_route_via    = module.context.primary_net_config.lb_config.vip
-    minio_static_route_metric = 100
+    platform_minio_static_routes = [
+      {
+        to     = "${module.context.vault_sys_vip}/32"
+        via    = module.context.primary_net_config.lb_config.vip
+        metric = 100
+      }
+    ]
 
-    access_scope = module.context.primary_net_config.network.hostonly.cidr
-    minio_vip    = module.context.primary_net_config.lb_config.vip
+    access_scope       = module.context.primary_net_config.network.hostonly.cidr
+    platform_minio_vip = module.context.primary_net_config.lb_config.vip
   }
 
   ansible_extra_config = {
-    minio_root_user         = local.sec_db_credentials.minio_root_user
-    minio_root_password     = local.sec_db_credentials.minio_root_password
-    minio_vrrp_secret       = local.sec_db_credentials.minio_vrrp_secret
-    vault_agent_common_name = local.sec_vault_agent_identity.common_name
-    vault_agent_cert_ttl    = data.terraform_remote_state.vault_pki.outputs.pki_configuration.lease_durations.agent
+    platform_minio_root_user     = local.sec_db_credentials.minio_root_user
+    platform_minio_root_password = local.sec_db_credentials.minio_root_password
+    platform_minio_vrrp_secret   = local.sec_db_credentials.minio_vrrp_secret
+    vault_agent_common_name      = local.sec_vault_agent_identity.common_name
+    vault_agent_cert_ttl         = data.terraform_remote_state.vault_pki.outputs.pki_configuration.lease_durations.agent
   }
 }

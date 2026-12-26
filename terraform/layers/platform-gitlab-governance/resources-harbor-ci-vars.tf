@@ -11,7 +11,7 @@ locals {
 
 data "vault_kv_secret_v2" "harbor_ci_robot" {
   for_each = local.team_subgroups
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = "${data.terraform_remote_state.vault_pki.outputs.vault_kv_namespace}/harbor/robots/${each.key}"
 }

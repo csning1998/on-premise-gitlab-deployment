@@ -31,19 +31,19 @@ data "terraform_remote_state" "vault_pki" {
 }
 
 data "vault_kv_secret_v2" "db_vars" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = local.credential_paths["gitlab"]["postgres"]
 }
 
 ephemeral "vault_kv_secret_v2" "db_vars" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = local.credential_paths["gitlab"]["postgres"]
 }
 
 ephemeral "vault_kv_secret_v2" "minio_vars" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = local.credential_paths["gitlab"]["minio"]
 }

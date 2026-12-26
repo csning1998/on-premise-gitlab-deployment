@@ -17,7 +17,7 @@ terraform {
 
 # Production Provider (security-vault-approle)
 provider "vault" {
-  alias        = "production"
+  alias        = "downstream"
   address      = local.sys_vault_endpoint
   ca_cert_file = local.vault_pki_cert_path
 

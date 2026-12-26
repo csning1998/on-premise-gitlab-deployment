@@ -46,7 +46,7 @@ data "terraform_remote_state" "harbor_bootstrapper" {
 }
 
 ephemeral "vault_kv_secret_v2" "kubeconfig" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = "${data.terraform_remote_state.vault_pki.outputs.vault_kv_namespace}/infrastructure/kubeconfig/harbor"
 }
@@ -59,7 +59,7 @@ data "kubernetes_config_map" "kube_root_ca" {
 }
 
 ephemeral "vault_kv_secret_v2" "harbor_bootstrapper_robot" {
-  provider = vault.production
+  provider = vault.downstream
   mount    = "secret"
   name     = "${data.terraform_remote_state.vault_pki.outputs.vault_kv_namespace}/harbor-origin/robot"
 }

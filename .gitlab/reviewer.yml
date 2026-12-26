@@ -36,19 +36,21 @@ models:
     # (Legacy models only: thinking_budget: 4096)
 
   # Google Gemini configuration (Gemini 2.x / 3.x)
-  gemini-3.8-flash:
+  gemini-4-neon:
     provider: gemini
-    model: gemini-3.8-flash
+    model: gemini-4-neon
     google_search: true
-    temperature: 0.0
     max_tokens: 65536
     reasoning_level: high
     prompt_file: .gitlab/code_review_guidelines/generic_rules.md
-    # Optional tuning parameters:
-    # top_p: 0.95
-    # top_k: 40
-    # response_mime_type: application/json
-    # (Gemini 2.x generation only: thinking_budget: 2048, include_thoughts: false)
+
+  gemini-4-hydrogen:
+    provider: gemini
+    model: gemini-4-hydrogen
+    google_search: true
+    max_tokens: 65536
+    reasoning_level: high
+    prompt_file: .gitlab/code_review_guidelines/generic_rules.md
 
   # OpenAI configuration example (GPT-6 series / o-series reasoning models)
   # openai-gpt-6-sol:
@@ -86,7 +88,7 @@ models:
 
 slots:
   primary: claude-sonnet-5.5
-  fast: gemini-3.8-flash
+  fast: gemini-4-hydrogen
   # balanced: openai-gpt-6-sol
   # enterprise: azure-gpt-6-sol
   # grok: grok-4-7
